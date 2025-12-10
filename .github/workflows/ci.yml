@@ -1,0 +1,37 @@
+name: MindMesh CI
+
+on:
+  push:
+    branches: ["main", "colab-*"]
+  pull_request:
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - name: Install backend deps
+        run: |
+          cd MindMesh/backend
+          pip install -r app/requirements.txt
+      - name: Run backend tests
+        run: |
+          cd MindMesh/backend
+          pytest -q
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 18
+      - name: Install & Build
+        run: |
+          cd MindMesh/frontend
+          npm install
+          npm run build
