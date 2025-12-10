@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mm_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-mindmesh}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+  backend:
+    build: .
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY}
+    ports:
+      - "8000:8000"
+  worker:
+    build: .
+    command: ["bash", "-lc", "celery -A app.worker.celery_app worker --loglevel=info"]
+    depends_on:
+      - redis
+      - postgres
+volumes:
+  pgdata:
